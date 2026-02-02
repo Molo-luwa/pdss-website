@@ -6,7 +6,7 @@ export function SelectionProvider({ children }) {
   const [selectedDesigns, setSelectedDesigns] = useState([])
 
   const addDesign = (design) => {
-    // Check if design already exists
+    
     const exists = selectedDesigns.find(d => d.id === design.id)
     if (!exists) {
       setSelectedDesigns([...selectedDesigns, design])

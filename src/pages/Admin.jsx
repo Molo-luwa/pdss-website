@@ -33,7 +33,7 @@ export default function Admin() {
     loadDesigns()
     checkAuth()
 
-    // Listen for auth changes
+    
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
@@ -145,19 +145,19 @@ export default function Admin() {
         gender: editFormData.gender,
       }
 
-      // Only update image URL if provided
+      
       if (editFormData.imageUrl) {
         updateData.imageUrl = editFormData.imageUrl
       }
       
-      // Only update alt text if provided
+      
       if (editFormData.altText) {
         updateData.altText = editFormData.altText
       }
 
       await updateDesign(editingDesign.id, updateData, null)
 
-      // Update local state
+      
       const updatedDesigns = designs.map((d) =>
         d.id === editingDesign.id
           ? {
@@ -188,7 +188,7 @@ export default function Admin() {
     setError('')
 
     try {
-      // Build payload and upload file if present
+      
       const designPayload = {
         name: formData.name,
         category: formData.category,
@@ -204,7 +204,7 @@ export default function Admin() {
 
       const designId = await addDesign(designPayload)
 
-      // Update local state
+      
       setDesigns([
         ...designs,
         {
@@ -213,7 +213,7 @@ export default function Admin() {
         },
       ])
 
-      // Reset form
+      
       setFormData({
         name: '',
         category: 'Native',

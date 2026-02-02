@@ -12,7 +12,7 @@ export default function Gallery() {
   const [genderFilter, setGenderFilter] = useState('All')
   const [loading, setLoading] = useState(true)
 
-  // Load designs from Supabase on component mount
+  
   useEffect(() => {
     loadDesigns()
   }, [])

@@ -1,0 +1,74 @@
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '..');
+const backupRoot = path.join(root, 'backups_comments');
+const IGNORE = ['node_modules', '.git', 'backups_comments'];
+const exts = ['.js', '.jsx', '.css', '.html', '.md', '.env'];
+
+function shouldIgnore(rel) {
+  return IGNORE.some(i => rel.split(path.sep).includes(i));
+}
+
+function walk(dir, cb) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const e of entries) {
+    const full = path.join(dir, e.name);
+    const rel = path.relative(root, full);
+    if (shouldIgnore(rel)) continue;
+    if (e.isDirectory()) walk(full, cb);
+    else cb(full, rel);
+  }
+}
+
+function removeComments(content, ext) {
+  if (ext === '.css') {
+    // remove /* */
+    return content.replace(/\/\*[\s\S]*?\*\//g, '');
+  }
+  if (ext === '.html' || ext === '.md') {
+    // remove <!-- -->
+    return content.replace(/<!--([\s\S]*?)-->/g, '');
+  }
+  if (ext === '.env') {
+    // remove lines starting with #
+    return content.split(/\r?\n/).filter(l => !l.trim().startsWith('#')).join('\n');
+  }
+  if (ext === '.js' || ext === '.jsx') {
+    // naive JS/JSX comment removal: block and line comments
+    // Remove /* */ first, then // comments
+    let out = content.replace(/\/\*[\s\S]*?\*\//g, '');
+    out = out.replace(/(^|[^:\\])\/\/.*$/gm, (m, p1) => p1); // avoid removing http:// by requiring not preceded by : or backslash
+    return out;
+  }
+  return content;
+}
+
+if (!fs.existsSync(backupRoot)) fs.mkdirSync(backupRoot, { recursive: true });
+
+const changed = [];
+walk(root, (full, rel) => {
+  const ext = path.extname(full).toLowerCase();
+  if (!exts.includes(ext)) return;
+  try {
+    const orig = fs.readFileSync(full, 'utf8');
+    const stripped = removeComments(orig, ext);
+    if (stripped !== orig) {
+      // backup
+      const backupPath = path.join(backupRoot, rel + '.bak');
+      const backupDir = path.dirname(backupPath);
+      fs.mkdirSync(backupDir, { recursive: true });
+      fs.writeFileSync(backupPath, orig, 'utf8');
+      // write stripped
+      fs.writeFileSync(full, stripped, 'utf8');
+      changed.push(rel.replace(/\\/g, '/'));
+    }
+  } catch (err) {
+    console.error('Error processing', full, err.message);
+  }
+});
+
+console.log('Done. Files changed:', changed.length);
+if (changed.length) console.log(changed.join('\n'));
+else console.log('No files were changed.');
+console.log('Backups are in:', path.relative(root, backupRoot));
